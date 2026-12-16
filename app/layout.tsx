@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Chrome } from "@/components/Chrome";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { getHome } from "@/lib/api";
@@ -36,12 +37,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" className={geist.variable}>
       <body>
-        <a className="skip" href="#main">
-          Skip to content
-        </a>
-        <Header nav={home?.nav ?? []} />
-        <main id="main">{children}</main>
-        <Footer />
+        <Chrome header={<Header nav={home?.nav ?? []} />} footer={<Footer />}>
+          {children}
+        </Chrome>
       </body>
     </html>
   );

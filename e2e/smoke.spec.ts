@@ -15,9 +15,28 @@ async function signIn(page: Page) {
   await expect(page.locator("summary[aria-label^='Account']")).toBeVisible({ timeout: 20_000 });
 }
 
-test("Home shows Featured and shelves, and logs no errors", async ({ page }) => {
+test("the landing page says what Discover is and leads to the store", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Apps for the group chat.");
+  await expect(page.getByRole("heading", { name: "A person at Zend looks at every app first." })).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Made something people would share?" })).toBeAttached();
+  await page.getByRole("link", { name: "Browse apps" }).first().click();
+  await expect(page).toHaveURL(/\/browse$/);
+  expect(errors).toEqual([]);
+});
+
+test("the landing page keeps to plain words", async ({ page }) => {
+  await page.goto("/");
+  const text = (await page.locator("body").innerText()).toLowerCase();
+  for (const banned of ["blockchain", "crypto", "stablecoin", "wallet", "gas fee", "smart contract", "on-chain", "usdc", "token"]) {
+    expect(text, banned).not.toContain(banned);
+  }
+});
+
+test("Home shows Featured and shelves, and logs no errors", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/browse");
   await expect(page.getByRole("heading", { name: "Featured apps" })).toBeAttached();
   await expect(page.getByRole("heading", { name: "Popular this week" })).toBeVisible();
   expect(errors).toEqual([]);
@@ -119,7 +138,7 @@ test("the share picture for an app is a PNG", async ({ request }) => {
   expect(r.headers()["content-type"]).toContain("image/png");
 });
 
-for (const path of ["/", "/apps/coinflip", "/c/games", "/search?q=flip", "/safety"]) {
+for (const path of ["/", "/browse", "/apps/coinflip", "/c/games", "/search?q=flip", "/safety"]) {
   test(`no accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
@@ -132,9 +151,9 @@ for (const path of ["/", "/apps/coinflip", "/c/games", "/search?q=flip", "/safet
   });
 }
 
-test("first load stays under 150 KB of JavaScript (gzipped) on Home and an app page", async ({ page, isMobile }) => {
+test("first load stays under 150 KB of JavaScript (gzipped) on the landing page, Home and an app page", async ({ page, isMobile }) => {
   test.skip(process.env.CI !== "true", "the dev server sends unminified scripts; this runs against `next start`");
-  for (const path of ["/", "/apps/coinflip"]) {
+  for (const path of ["/", "/browse", "/apps/coinflip"]) {
     let bytes = 0;
     let scripts = 0;
     const reading: Promise<void>[] = [];

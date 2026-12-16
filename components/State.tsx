@@ -7,7 +7,7 @@ export function State({ title, children, cta = true }: { title: string; children
       <h1>{title}</h1>
       {children && <p>{children}</p>}
       {cta && (
-        <Link className="btn" href="/">
+        <Link className="btn" href="/browse">
           Back to Discover
         </Link>
       )}

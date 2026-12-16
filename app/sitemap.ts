@@ -9,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const entries: MetadataRoute.Sitemap = [
     { url: site.url, lastModified: now, changeFrequency: "daily", priority: 1 },
+    { url: `${site.url}/browse`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${site.url}/safety`, changeFrequency: "yearly", priority: 0.2 },
   ];
   const home = await getHome().catch(() => null);

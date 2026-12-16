@@ -59,7 +59,7 @@ test("the person only ever comes back to a path on this site", () => {
     "/signout",
     "/auth/callback",
   ]) {
-    assert.equal(safeNext(bad), "/", String(bad));
+    assert.equal(safeNext(bad), "/browse", String(bad));
   }
   assert.equal(safeNext("/" + "a".repeat(500)).length, 200);
 });
