@@ -2,6 +2,7 @@
 //   node scripts/mock-api.mjs [port] [small]      then:  ZEND_API=http://localhost:4010 npm run dev
 // The shapes match src/app_store.rs. `small` serves 4 apps (the real catalogue today).
 import { createServer } from "node:http";
+import { createHash, randomBytes } from "node:crypto";
 
 const port = Number(process.argv[2] ?? 4010);
 const small = process.argv.includes("small");
@@ -57,9 +58,39 @@ const detail = (a) => ({
   share_url: `http://localhost:3000/apps/${a.slug}`,
 });
 
-createServer((req, res) => {
+// Sign-in: the mock plays Zend's own page (/connect/discover, which allows at once) and the code,
+// token, me and logout routes, with the same checks as src/app_store_auth.rs.
+const RETURN = process.env.MOCK_RETURN ?? "http://localhost:3000/auth/callback";
+const codes = new Map(); // code -> { challenge, redirect }
+const sessions = new Set();
+const sha = (v) => createHash("sha256").update(v).digest("base64url");
+const body = (req) => new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { try { ok(JSON.parse(b)); } catch { ok({}); } }); });
+createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
   const send = (code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(body)); };
+  if (u.pathname === "/connect/discover") {
+    const state = u.searchParams.get("state") ?? "", challenge = u.searchParams.get("challenge") ?? "", back = u.searchParams.get("return") ?? "";
+    if (back !== RETURN || state.length < 16 || challenge.length !== 43) return send(400, { error: "INVALID_REDIRECT" });
+    const code = randomBytes(32).toString("base64url");
+    codes.set(code, { challenge, redirect: back });
+    setTimeout(() => codes.delete(code), 60000);
+    const to = new URL(back); to.searchParams.set("code", code); to.searchParams.set("state", state);
+    res.writeHead(302, { location: to.toString() }); return res.end();
+  }
+  if (u.pathname === "/api/zend/v2/store/token" && req.method === "POST") {
+    const b = await body(req); const e = codes.get(b.code); codes.delete(b.code);
+    if (!e || e.redirect !== b.redirect_uri || sha(b.code_verifier ?? "") !== e.challenge) return send(400, { error: "INVALID_CODE", message: "That sign-in expired. Try again." });
+    const token = "zst_" + randomBytes(32).toString("base64url"); sessions.add(token);
+    console.log("session for", b.label);
+    return send(200, { token, expires_at: new Date(Date.now() + 30 * 864e5).toISOString(), user: { name: "Kemi Adeyemi", avatar: null } });
+  }
+  const bearer = (req.headers.authorization ?? "").replace("Bearer ", "");
+  if (u.pathname === "/api/zend/v2/store/me") {
+    if (!sessions.has(bearer)) return send(401, { error: "SESSION_EXPIRED" });
+    const mine = all.filter((a) => ["coinflip", "owambe"].includes(a.slug));
+    return send(200, { user: { name: "Kemi Adeyemi", avatar: null }, your_people: all.filter((a) => ["accident", "splitit"].includes(a.slug)).map((a) => ({ ...a, friends_using: 3 })), friends: { accident: 3, splitit: 3 }, connected: mine.map((a) => a.slug), connected_apps: mine.map((a) => ({ ...a, connected: true })) });
+  }
+  if (u.pathname === "/api/zend/v2/store/logout" && req.method === "POST") { sessions.delete(bearer); return send(200, { ok: true }); }
   const p = u.pathname.replace("/api/zend/v2/store", "");
   if (p === "/home") return send(200, home());
   if (p === "/search") {

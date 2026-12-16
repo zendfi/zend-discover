@@ -117,4 +117,6 @@ export interface Me {
   your_people?: Card[];
   friends?: Record<string, number>;
   connected?: string[];
+  /** The listed apps this person has connected, as cards. Used by the `/me` page. */
+  connected_apps?: Card[];
 }

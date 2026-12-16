@@ -20,7 +20,10 @@ export default async function Home() {
     <div className="shell">
       <h1 className="sr-only">Zend Discover</h1>
       {home.featured.length > 0 && (
-        <section className="section" aria-label="Featured">
+        <section className="section" aria-labelledby="featured-h">
+          <h2 id="featured-h" className="sr-only">
+            Featured apps
+          </h2>
           <ShelfRow className="row hero-row" label="Featured">
             {home.featured.map((a, i) => (
               <HeroCard key={a.slug} app={a} first={i === 0} />

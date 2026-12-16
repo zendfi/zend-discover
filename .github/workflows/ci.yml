@@ -1,0 +1,37 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+env:
+  # The tests and Lighthouse run against Zend's mock store API, so they need no backend.
+  ZEND_API: http://localhost:4010
+  NEXT_PUBLIC_APP_URL: http://localhost:4010
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm test
+      - name: Start the mock store API
+        run: node scripts/mock-api.mjs 4010 &
+      - run: npx --yes wait-on http://localhost:4010/api/zend/v2/store/home
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke, accessibility and size tests
+        run: npx playwright test
+        env:
+          CI: "true"
+      - name: Lighthouse (median of 3 phone runs)
+        run: |
+          npm run start &
+          npx --yes wait-on http://localhost:3000
+          npx --yes @lhci/cli@0.14.x autorun
