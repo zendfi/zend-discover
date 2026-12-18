@@ -47,6 +47,8 @@ export default async function Landing() {
               </Link>
               <h1 id="hero-title" className="ld-hero-title">
                 <span className="ld-line">Apps for</span>
+                {/* A real space, so screen readers and search results read "Apps for the group chat." */}
+                {" "}
                 <span className="ld-line ld-line-soft">
                   <span className="ld-any">
                     the group chat.
