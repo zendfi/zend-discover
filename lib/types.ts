@@ -19,6 +19,8 @@ export interface Card {
   results: "app" | "checked" | null;
   /** 480 px preview of the first screenshot. */
   preview: string | null;
+  /** The app's own colour (#rrggbb), when its manifest sets one. */
+  brand_color?: string | null;
   /** Only present for a signed-in viewer. */
   friends_using?: number;
   connected?: boolean;
@@ -102,6 +104,8 @@ export interface Detail extends Card {
   more_from_developer: Card[];
   similar: Card[];
   share_url: string;
+  /** Opens at <slug>.z.usezend.app when true. */
+  standalone?: boolean;
 }
 
 export interface Page {
